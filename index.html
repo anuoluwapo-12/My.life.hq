@@ -71,7 +71,7 @@ let sync=localStorage_ok()?'Saved on this iPhone, in this app':'This browser is 
 function localStorage_ok(){try{localStorage.setItem('lhqt','1');return true}catch(e){return false}}
 let view='home',sec='personal',type='All',cal='month',sel=today(),q='',fs='all',ft='All',armed='';
 function cache(){try{localStorage.setItem('lhq',JSON.stringify(items));localStorage.setItem('lhqc',JSON.stringify(cur))}catch(e){toast('Could not save. Export a backup now.')}}
-function put(id,x){x?items[id]=x:delete items[id];cache();render()}
+function put(id,x){x?items[id]=x:delete items[id];cache();award();render()}
 const occurs=(x,d)=>!!x.date&&d>=x.date&&(x.date===d||x.repeat==='daily'||x.repeat==='weekly'&&day(d).getDay()===day(x.date).getDay()||x.repeat==='monthly'&&d.slice(8)===x.date.slice(8));
 const can=x=>!NOCHECK.includes(x.type),isDone=(x,d)=>x.repeat&&x.repeat!=='none'?(x.doneOn||[]).includes(d||today()):!!x.done;
 const all=()=>Object.values(items),on=d=>all().filter(x=>occurs(x,d)).sort((a,b)=>(a.time||'99').localeCompare(b.time||'99'));
@@ -98,6 +98,12 @@ const clock=()=>new Date().toLocaleTimeString('en-GB');
 const cheers=['You are doing better than you think.','One small task at a time, lovely.','Drink some water and keep shining.','Your future midwife self is proud of you.','Rest is part of the plan too.','Start gently. Just start.','Grace for today is enough.'];
 setInterval(()=>{const c=document.getElementById('clock');if(c)c.textContent=clock()},1000);
 function party(){for(let i=0;i<28;i++){const s=document.createElement('span');s.className='bit';s.textContent=['🌸','✨','💖','🎀','💜'][i%5];s.style.left=Math.random()*95+'vw';s.style.animationDelay=Math.random()*.5+'s';document.body.append(s);setTimeout(()=>s.remove(),2600)}}
+function badges(){const a=all(),ticks=a.flatMap(x=>x.doneOn&&x.doneOn.length?x.doneOn:x.done?[x.doneAt||'']:[]),days=new Set(ticks);
+let n=0,d=days.has(today())?today():shift(today(),-1);while(days.has(d)){n++;d=shift(d,-1)}
+const t=on(today()).filter(can);
+return [['🌱','First task done',ticks.length>0],['⭐','10 tasks done',ticks.length>=10],['👑','Finished everything today',t.length>0&&t.every(x=>isDone(x,today()))],['🔥','3-day streak',n>=3],['🏆','7-day streak',n>=7],['💧','8 glasses in a day',sum(a.filter(x=>x.type==='Water'&&x.date===today()),'qty')>=8],['💰','Savings goal reached',a.some(x=>x.type==='Savings goal'&&+x.amount>0&&+x.saved>=+x.amount)],['🛍️','First thrift sale',a.some(x=>x.type==='Sale')]]}
+let earned=load('lhqb',{});
+function award(){for(const[i,name,ok]of badges())if(ok&&!earned[name]){earned[name]=today();toast(i+' Achievement unlocked: '+name);party()}try{localStorage.setItem('lhqb',JSON.stringify(earned))}catch(e){}}
 function render(){const t=today();let h='';
 if(view==='home'){const h0=new Date().getHours(),p=pct(t),now=on(t),pr=all().filter(x=>can(x)&&!isDone(x)&&x.priority==='High'&&(!x.date||x.date<=t||occurs(x,t))),up=[];
 for(let i=1;i<=30&&up.length<5;i++){const d=shift(t,i);on(d).filter(x=>x.repeat!=='daily'&&['Appointment','Exam','Assignment','Order','Class','Fasting','Customer follow-up','Milestone'].includes(x.type)&&!isDone(x,d)).forEach(x=>up.push(card(x,d)))}
@@ -106,7 +112,7 @@ h=`<h1>Good ${h0<12?'morning':h0<17?'afternoon':'evening'}, lovely ${h0<12?'🌷
 <div class="card">💌 ${cheers[day(t).getDate()%cheers.length]}</div><div class="card hero"><div class="ring" style="--p:${p}"><b>${p}%</b></div><div><h3>Today’s progress</h3><span class="mute">${now.filter(x=>can(x)&&isDone(x,t)).length} of ${now.filter(can).length} done</span></div></div>
 <h2>Today’s priorities</h2>${list(pr,t,'Set an item’s priority to High to see it here.')}<h2>Daily schedule</h2>${list(now,t)}
 <h2>Upcoming events</h2>${up.join('')||'<p class="mute">Nothing in the next 30 days.</p>'}
-<h2>This week</h2><div class="card week">${[0,1,2,3,4,5,6].map(i=>{const d=shift(mon,i);return `<div>${pct(d)}%<i style="height:${pct(d)*.6}px"></i>${'MTWTFSS'[i]}</div>`}).join('')}</div>`}
+<h2>My achievements</h2><div class="grid">${badges().map(([i,name])=>`<div class="card" style="margin:0;opacity:${earned[name]?1:.4}">${i} ${name}<div class="mute">${earned[name]?'Unlocked':'Locked'}</div></div>`).join('')}</div><h2>This week</h2><div class="card week">${[0,1,2,3,4,5,6].map(i=>{const d=shift(mon,i);return `<div>${pct(d)}%<i style="height:${pct(d)*.6}px"></i>${'MTWTFSS'[i]}</div>`}).join('')}</div>`}
 if(view==='areas')h=`<h1>My areas</h1><h2></h2><div class="grid">${Object.entries(S).map(([k,v])=>`<button class="tile" data-a="sec" data-v="${k}">${v[1]}<h3>${v[0]}</h3><span class="mute">${all().filter(x=>x.sec===k).length} items</span></button>`).join('')}</div>`;
 if(view==='sec'){let a=all().filter(x=>x.sec===sec&&(type==='All'||x.type===type)).sort((a,b)=>(b.date||'').localeCompare(a.date||''));
 h=`<button data-a="view" data-v="areas">Back</button><h1>${S[sec][0]}</h1><h2></h2>${summary()}${chips(['All',...S[sec][2]],type,'type')}${type==='Vision'?`<div class="grid">${a.map(x=>card(x)).join('')}</div>`:list(a)}`}
@@ -141,13 +147,13 @@ if(a==='view'){view=v;render();scrollTo(0,0)}else if(a==='sec'){sec=v;type='All'
 else if(a==='move'){if(cal==='month'){const d=day(sel);d.setDate(1);d.setMonth(d.getMonth()+ +v);sel=iso(d)}else sel=shift(sel,v*(cal==='week'?7:1));render()}
 else if(a==='add'){const s=view==='sec'?sec:'personal';form({sec:s,type:view==='sec'&&type!=='All'?type:S[s][2][0],date:view==='cal'?sel:today()})}
 else if(a==='edit')form(x);else if(a==='close')close();
-else if(a==='tick'){const y={...x},d=b.dataset.d;if(y.repeat&&y.repeat!=='none'){const o=y.doneOn||[];y.doneOn=o.includes(d)?o.filter(k=>k!==d):[...o,d]}else y.done=!y.done;const was=isDone(x,d);put(v,y);if(!was)party()}
+else if(a==='tick'){const y={...x},d=b.dataset.d;if(y.repeat&&y.repeat!=='none'){const o=y.doneOn||[];y.doneOn=o.includes(d)?o.filter(k=>k!==d):[...o,d]}else y.done=!y.done;const was=isDone(x,d);if(!was)y.doneAt=today();put(v,y);if(!was)party()}
 else if(a==='del'){if(armed!==v){armed=v;b.textContent='Tap again to delete'}else{close();put(v,null)}}
 else if(a==='water'){const id=uid();put(id,{id,sec:'wellness',type:'Water',title:'Glass of water',qty:1,date:today(),repeat:'none'})}
 else if(a==='ics')ics(x);else if(a==='export')save('my-life-hq-'+today()+'.json',JSON.stringify(Object.values(items)));
 else if(a==='notify'){if('Notification'in window)Notification.requestPermission().then(r=>toast(r==='granted'?'Alerts are on.':'Alerts are blocked here. In-app banners still work.'),()=>toast('Alerts are not supported here.'));else toast('Alerts are not supported here. In-app banners still work.')}});
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.dataset.a==='edit')e.target.click()});
-document.addEventListener('submit',e=>{e.preventDefault();const f=e.target,d=Object.fromEntries(new FormData(f)),id=f.dataset.id||uid(),old=items[id]||{};if(!d.title.trim())return;close();put(id,{done:old.done||false,doneOn:old.doneOn||[],...d,id});toast('Saved')});
+document.addEventListener('submit',e=>{e.preventDefault();const f=e.target,d=Object.fromEntries(new FormData(f)),id=f.dataset.id||uid(),old=items[id]||{};if(!d.title.trim())return;close();put(id,{done:old.done||false,doneOn:old.doneOn||[],doneAt:old.doneAt||'',...d,id});toast('Saved')});
 document.addEventListener('input',e=>{if(e.target.id==='q'){q=e.target.value;$('#res').innerHTML=results()}});
 document.addEventListener('change',async e=>{const t=e.target;
 if(t.name==='sec'||t.name==='type'){const f=t.form,d=Object.fromEntries(new FormData(f));if(t.name==='sec')d.type=S[d.sec][2][0];form({...items[f.dataset.id],...d,id:f.dataset.id})}
@@ -156,6 +162,6 @@ if(t.id==='cur'){cur=t.value;cache()}
 if(t.id==='imp'&&t.files[0]){try{const a=JSON.parse(await t.files[0].text());let n=0;for(const x of a)if(/^[\w-]+$/.test(x.id)&&S[x.sec]&&x.title){items[x.id]=x;n++}cache();render();toast(n+' items restored.')}catch(err){toast('That file is not a MY LIFE HQ backup.')}}});
 const sent=load('lhqr',{});
 function remind(){const now=Date.now();for(const i of [0,1]){const d=shift(today(),i);for(const x of on(d)){if(!x.time||!x.remind&&x.remind!=='0'||isDone(x,d))continue;const at=new Date(d+'T'+x.time)-x.remind*6e4,k=x.id+d+x.time;if(now>=at&&now<at+36e5&&!sent[k]){sent[k]=1;try{localStorage.setItem('lhqr',JSON.stringify(sent))}catch(e){}toast('Reminder: '+x.title+' at '+x.time);try{new Notification(x.title,{body:'At '+x.time})}catch(e){}}}}}
-render();remind();setInterval(remind,3e4);
+award();render();remind();setInterval(remind,3e4);
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist();
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});</script></body></html>
