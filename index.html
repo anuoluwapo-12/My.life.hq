@@ -72,6 +72,7 @@ nav{padding-left:6px;padding-right:6px;box-shadow:0 -6px 24px #ff1f9a44}nav butt
 .ring{background:conic-gradient(#ff8fce calc(var(--p)*1%),#4a1a33 0)}
 main::before,main::after{content:"✨";position:absolute;right:18px;top:20px;font-size:1.4rem;animation:twinkle 2s ease-in-out infinite}main::after{content:"💗";right:56px;top:58px;font-size:.9rem;animation-delay:1s}
 @keyframes shine{to{background-position:-250% 0}}@keyframes twinkle{50%{opacity:.2;scale:.6}}
+nav,.fab{z-index:3}main::before,main::after{pointer-events:none}
 </style></head><body>
 <main id="app"></main>
 <button class="main fab" data-a="add">+ Quick add</button>
@@ -133,10 +134,11 @@ const t=on(today()).filter(can);
 return [['🌱','First task done',ticks.length>0],['⭐','10 tasks done',ticks.length>=10],['👑','Finished everything today',t.length>0&&t.every(x=>isDone(x,today()))],['🔥','3-day streak',n>=3],['🏆','7-day streak',n>=7],['💧','8 glasses in a day',sum(a.filter(x=>x.type==='Water'&&x.date===today()),'qty')>=8],['💰','Savings goal reached',a.some(x=>x.type==='Savings goal'&&+x.amount>0&&+x.saved>=+x.amount)],['🛍️','First thrift sale',a.some(x=>x.type==='Sale')]]}
 let earned=load('lhqb',{});
 function award(){for(const[i,name,ok]of badges())if(ok&&!earned[name]){earned[name]=today();toast(i+' Achievement unlocked: '+name);party()}try{localStorage.setItem('lhqb',JSON.stringify(earned))}catch(e){}}
-let au;function purr(){try{au=au||new AudioContext();au.resume();const t=au.currentTime,o=au.createOscillator(),g=au.createGain(),l=au.createOscillator(),d=au.createGain();o.type='sawtooth';o.frequency.value=55;l.frequency.value=24;g.gain.value=.12;d.gain.value=.12;l.connect(d);d.connect(g.gain);o.connect(g);g.connect(au.destination);o.start();l.start();o.stop(t+1.8);l.stop(t+1.8)}catch(e){}}
+let au;function wake(){if(navigator.audioSession)navigator.audioSession.type='playback';if(!au||au.state==='closed'||au.state==='interrupted')au=new (window.AudioContext||window.webkitAudioContext)();if(au.state!=='running')au.resume()}
+function purr(){try{wake();const t=au.currentTime,o=au.createOscillator(),g=au.createGain(),l=au.createOscillator(),d=au.createGain();o.type='sawtooth';o.frequency.value=150;l.frequency.value=24;g.gain.value=.3;d.gain.value=.3;l.connect(d);d.connect(g.gain);o.connect(g);g.connect(au.destination);o.start();l.start();o.stop(t+1.8);l.stop(t+1.8)}catch(e){}}
 const streak=x=>{let n=0,d=isDone(x)?today():shift(today(),-1);while((x.doneOn||[]).includes(d)){n++;d=shift(d,-1)}return n};
 let lastW=0;const drunk=()=>sum(all().filter(x=>x.type==='Water'&&x.date===today()),'qty');
-function drop(f){try{au=au||new AudioContext();au.resume();for(let i=0;i<3;i++){const t=au.currentTime+i*.14,o=au.createOscillator(),g=au.createGain();o.frequency.setValueAtTime(f+i*90,t);o.frequency.exponentialRampToValueAtTime((f+i*90)*2.2,t+.11);g.gain.setValueAtTime(.3,t);g.gain.exponentialRampToValueAtTime(.001,t+.13);o.connect(g);g.connect(au.destination);o.start(t);o.stop(t+.14)}}catch(e){}}
+function drop(f){try{wake();for(let i=0;i<3;i++){const t=au.currentTime+i*.14,o=au.createOscillator(),g=au.createGain();o.frequency.setValueAtTime(f+i*90,t);o.frequency.exponentialRampToValueAtTime((f+i*90)*2.2,t+.11);g.gain.setValueAtTime(.3,t);g.gain.exponentialRampToValueAtTime(.001,t+.13);o.connect(g);g.connect(au.destination);o.start(t);o.stop(t+.14)}}catch(e){}}
 const glass=()=>`<div class="card water"><button class="glass" data-a="water" aria-label="I drank a glass of water"><span class="fill" data-l="${Math.min(100,drunk()*12.5)}" style="height:${lastW}%"></span></button><div class="grow"><h3>${drunk()} of 8 glasses 🎀</h3><p class="mute">Tap the glass each time you drink.</p><button data-a="unwater">− Remove one</button></div></div>`;
 function render(){const t=today();let h='';
 if(view==='home'){const h0=new Date().getHours(),p=pct(t),now=on(t),pr=all().filter(x=>can(x)&&!isDone(x)&&x.priority==='High'&&(!x.date||x.date<=t||occurs(x,t))),up=[];
